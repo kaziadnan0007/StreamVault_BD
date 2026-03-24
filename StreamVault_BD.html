@@ -1,0 +1,1328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover"/>
+<title>StreamVault BD — Free Live TV & Movies</title>
+<meta name="theme-color" content="#06060f"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
+<script src="https://unpkg.com/lucide@0.395.0/dist/umd/lucide.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;height:100%}
+body{background:#06060f;color:#f1f5f9;font-family:'DM Sans',sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased;min-height:100%}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-thumb{background:#6366f1;border-radius:2px}
+::-webkit-scrollbar-track{background:transparent}
+img{display:block}button,input{font-family:inherit}a{text-decoration:none;color:inherit}
+:root{
+  --bg:#06060f;--bg1:#0d0d1c;--bg2:#131324;--bg3:#1a1a30;
+  --acc:#6366f1;--acc2:#818cf8;--pk:#ec4899;--glow:rgba(99,102,241,.28);
+  --live:#10b981;--t:#f1f5f9;--t2:#94a3b8;--t3:#475569;
+  --bd:rgba(255,255,255,.07);--bd2:rgba(255,255,255,.13);--sb:256px;--r:13px;
+}
+#pbar{position:fixed;top:0;left:0;width:0;height:2px;z-index:9998;background:linear-gradient(90deg,#6366f1,#ec4899);opacity:0;transition:width .4s,opacity .6s}
+#pbar.on{opacity:1}
+#splash{position:fixed;inset:0;z-index:9999;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;transition:opacity .5s,visibility .5s}
+#splash.gone{opacity:0;visibility:hidden;pointer-events:none}
+.slogo{font-family:'Outfit',sans-serif;font-size:40px;font-weight:900;background:linear-gradient(135deg,#6366f1,#ec4899);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.ring{width:44px;height:44px;border:3px solid rgba(255,255,255,.13);border-top-color:#6366f1;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#smsg{font-size:12.5px;color:var(--t3);font-family:'Outfit',sans-serif;text-align:center;padding:0 20px}
+#grain{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.022;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* SIDEBAR */
+#sb{position:fixed;left:0;top:0;bottom:0;width:var(--sb);z-index:200;background:linear-gradient(180deg,#0c0c1b,#060612);border-right:1px solid var(--bd);display:flex;flex-direction:column;overflow:hidden;transition:width .3s cubic-bezier(.4,0,.2,1)}
+#sb.col{width:62px}
+.sb-hd{padding:16px 14px 12px;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:10px;flex-shrink:0}
+.sb-ico{width:34px;height:34px;flex-shrink:0;border-radius:9px;background:linear-gradient(135deg,#6366f1,#ec4899);display:flex;align-items:center;justify-content:center}
+.sb-wm{font-family:'Outfit',sans-serif;font-size:17px;font-weight:900;white-space:nowrap;background:linear-gradient(135deg,#818cf8,#f472b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;transition:opacity .25s}
+#sb.col .sb-wm{opacity:0;pointer-events:none}
+#sbnav{flex:1;overflow-y:auto;padding:6px 0;scrollbar-width:none}
+#sbnav::-webkit-scrollbar{display:none}
+.sb-lbl{padding:10px 16px 3px;font-size:9px;font-weight:700;letter-spacing:.12em;color:var(--t3);text-transform:uppercase;font-family:'Outfit',sans-serif;white-space:nowrap;transition:opacity .25s}
+#sb.col .sb-lbl{opacity:0}
+.nv{display:flex;align-items:center;gap:10px;padding:8px 14px;margin:1px 6px;border-radius:10px;cursor:pointer;color:var(--t2);font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;user-select:none;transition:background .15s,color .15s}
+.nv:hover{background:var(--bg3);color:var(--t)}
+.nv.on{background:linear-gradient(135deg,rgba(99,102,241,.22),rgba(99,102,241,.06));color:var(--acc2)}
+.nv svg{flex-shrink:0;width:16px;height:16px}
+.nv .lbl{transition:opacity .25s}
+#sb.col .nv .lbl{opacity:0}
+.sb-ft{padding:10px;border-top:1px solid var(--bd);flex-shrink:0}
+.sb-badge{background:linear-gradient(135deg,rgba(99,102,241,.13),rgba(236,72,153,.07));border:1px solid rgba(99,102,241,.26);border-radius:12px;padding:10px;text-align:center;transition:opacity .25s}
+#sb.col .sb-badge{opacity:0;pointer-events:none}
+.sb-n{font-family:'Outfit',sans-serif;font-size:20px;font-weight:900;color:var(--acc2)}
+.sb-s{font-size:11px;color:var(--t3);margin-top:2px}
+
+/* MAIN */
+#main{margin-left:var(--sb);min-height:100vh;position:relative;z-index:2;transition:margin-left .3s cubic-bezier(.4,0,.2,1)}
+body.col #main{margin-left:62px}
+#topbar{position:sticky;top:0;z-index:100;padding:11px 20px;display:flex;align-items:center;gap:11px;background:linear-gradient(180deg,rgba(6,6,15,.97),rgba(6,6,15,0));backdrop-filter:blur(18px)}
+.ib{flex-shrink:0;width:36px;height:36px;border-radius:9px;background:var(--bg2);border:1px solid var(--bd2);display:flex;align-items:center;justify-content:center;color:var(--t2);cursor:pointer;transition:background .15s,color .15s}
+.ib:hover{color:var(--t);background:var(--bg3)}
+.srch{flex:1;max-width:460px;position:relative}
+.srch svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--t3);pointer-events:none}
+#sq{width:100%;background:var(--bg2);border:1px solid var(--bd2);border-radius:10px;padding:8px 12px 8px 36px;color:var(--t);font-size:13.5px;outline:none;transition:border-color .2s,box-shadow .2s}
+#sq:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--glow)}
+#sq::placeholder{color:var(--t3)}
+.top-r{display:flex;align-items:center;gap:8px;margin-left:auto}
+.lpill{display:flex;align-items:center;gap:5px;background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.3);border-radius:20px;padding:5px 11px;font-size:11px;font-weight:700;color:var(--live);font-family:'Outfit',sans-serif}
+.ldot{width:6px;height:6px;border-radius:50%;background:var(--live);animation:ldot 1.3s ease-in-out infinite}
+@keyframes ldot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(.6)}}
+
+/* HERO */
+#hero{position:relative;height:480px;overflow:hidden;margin-top:-54px}
+.h-bg{position:absolute;inset:0;background-size:cover;background-position:center;filter:blur(5px) brightness(.28);transform:scale(1.08);transition:opacity .65s}
+.h-grd{position:absolute;inset:0;background:linear-gradient(90deg,rgba(6,6,15,.97) 0%,rgba(6,6,15,.6) 45%,rgba(6,6,15,.04) 100%),linear-gradient(0deg,rgba(6,6,15,1) 0%,transparent 45%)}
+.h-body{position:relative;z-index:2;padding:128px 40px 52px;max-width:580px}
+.h-tags{display:flex;align-items:center;gap:7px;margin-bottom:14px;flex-wrap:wrap}
+.tg-live{display:inline-flex;align-items:center;gap:4px;background:var(--live);color:#fff;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:3px 9px;border-radius:6px;font-family:'Outfit',sans-serif}
+.tg-cat{font-size:10px;font-weight:600;color:var(--t2);background:var(--bg2);border:1px solid var(--bd2);padding:3px 9px;border-radius:6px;font-family:'Outfit',sans-serif}
+.tg-yt{font-size:10px;font-weight:700;color:#ff4d4d;background:rgba(255,77,77,.13);border:1px solid rgba(255,77,77,.32);padding:3px 9px;border-radius:6px;font-family:'Outfit',sans-serif}
+.tg-sc{font-size:10px;font-weight:700;color:#ff5500;background:rgba(255,85,0,.13);border:1px solid rgba(255,85,0,.32);padding:3px 9px;border-radius:6px;font-family:'Outfit',sans-serif}
+.tg-bdix{font-size:10px;font-weight:700;color:#22d3ee;background:rgba(34,211,238,.13);border:1px solid rgba(34,211,238,.32);padding:3px 9px;border-radius:6px;font-family:'Outfit',sans-serif}
+.h-row{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+#hlogo{width:54px;height:54px;flex-shrink:0;object-fit:contain;border-radius:11px;background:var(--bg2);border:1px solid var(--bd2);padding:6px}
+#httl{font-family:'Outfit',sans-serif;font-size:34px;font-weight:900;line-height:1.06}
+#hsub{font-size:13px;color:var(--t2);margin-top:4px;margin-bottom:18px}
+.hbtns{display:flex;gap:10px;flex-wrap:wrap}
+.btn-p{display:inline-flex;align-items:center;gap:7px;background:linear-gradient(135deg,#6366f1,#7c3aed);color:#fff;padding:10px 24px;border-radius:10px;font-weight:700;font-size:14px;font-family:'Outfit',sans-serif;cursor:pointer;border:none;transition:transform .2s,box-shadow .2s}
+.btn-p:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(99,102,241,.45)}
+.btn-s{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.09);color:#fff;padding:10px 20px;border-radius:10px;font-weight:500;font-size:14px;cursor:pointer;border:1px solid rgba(255,255,255,.14);transition:background .2s}
+.btn-s:hover{background:rgba(255,255,255,.16)}
+
+/* CONTENT */
+#content{padding-bottom:60px}
+#sp{display:none}
+.csec{padding:16px 0 4px;animation:fadeUp .35s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.ch-hd{display:flex;align-items:center;gap:8px;padding:0 20px;margin-bottom:12px;font-family:'Outfit',sans-serif;font-size:18px;font-weight:800;color:var(--t)}
+.cpill{font-size:10px;font-weight:600;background:linear-gradient(135deg,var(--acc),var(--pk));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;border:1px solid rgba(99,102,241,.27);padding:2px 7px;border-radius:20px}
+.rwrap{position:relative}
+.arr{position:absolute;top:50%;transform:translateY(-50%);z-index:10;width:34px;height:34px;border-radius:50%;border:none;background:linear-gradient(135deg,#6366f1,#7c3aed);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;transition:opacity .2s;box-shadow:0 4px 14px rgba(99,102,241,.4)}
+.rwrap:hover .arr{opacity:1}
+.arr.l{left:5px}.arr.r{right:5px}
+.crow{display:flex;gap:10px;padding:4px 20px 10px;overflow-x:auto;scroll-behavior:smooth;scrollbar-width:none}
+.crow::-webkit-scrollbar{display:none}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px;padding:0 20px}
+
+/* CARD */
+.card{flex-shrink:0;width:162px;cursor:pointer;background:var(--bg1);border:1px solid var(--bd);border-radius:var(--r);overflow:hidden;transition:transform .25s cubic-bezier(.4,0,.2,1),border-color .2s,box-shadow .25s}
+.cgrid .card{width:auto}
+.card:hover{transform:translateY(-6px) scale(1.025);border-color:var(--acc);box-shadow:0 16px 44px rgba(99,102,241,.28),0 0 0 1px var(--acc)}
+.card:hover .cov{opacity:1}
+.card:hover .cimg{transform:scale(1.07)}
+.cthumb{width:100%;height:90px;background:var(--bg2);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.cimg{max-width:76%;max-height:76%;object-fit:contain;transition:transform .3s}
+.cov{position:absolute;inset:0;opacity:0;transition:opacity .2s;background:linear-gradient(135deg,rgba(99,102,241,.2),rgba(236,72,153,.14));display:flex;align-items:center;justify-content:center}
+.pbtn{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.9);display:flex;align-items:center;justify-content:center}
+.cbadge{position:absolute;top:5px;right:5px;border-radius:4px;font-size:8px;font-weight:800;padding:2px 5px;font-family:'Outfit',sans-serif;text-transform:uppercase}
+.cb-yt{background:rgba(255,0,0,.85);color:#fff}
+.cb-sc{background:rgba(255,85,0,.9);color:#fff}
+.cb-bdix{background:rgba(34,211,238,.85);color:#000}
+.cb-ftp{background:rgba(168,85,247,.85);color:#fff}
+.cinfo{padding:8px 10px 10px}
+.cname{font-family:'Outfit',sans-serif;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--t)}
+.cmeta{font-size:10.5px;color:var(--t3);margin-top:2px;display:flex;align-items:center;gap:4px}
+.lv{width:5px;height:5px;border-radius:50%;background:var(--live);flex-shrink:0;animation:ldot 1.3s ease-in-out infinite}
+.empty{text-align:center;padding:60px 20px;color:var(--t3)}
+.empty .ei{font-size:44px;margin-bottom:10px}
+.empty .et{font-family:'Outfit',sans-serif;font-size:19px;font-weight:700;color:var(--t2)}
+.empty .es{font-size:13px;margin-top:6px}
+
+/* ── SERVER STATUS CARD ── */
+.srv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;padding:0 20px}
+.srv-card{background:var(--bg1);border:1px solid var(--bd);border-radius:11px;padding:12px;display:flex;flex-direction:column;gap:6px;cursor:pointer;transition:border-color .2s,transform .2s}
+.srv-card:hover{border-color:var(--acc);transform:translateY(-3px)}
+.srv-top{display:flex;align-items:center;gap:8px}
+.srv-ico{width:32px;height:32px;border-radius:8px;background:var(--bg2);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.srv-name{font-family:'Outfit',sans-serif;font-weight:700;font-size:12.5px;color:var(--t);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srv-type{font-size:10px;color:var(--t3)}
+.srv-status{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:600}
+.srv-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.s-online .srv-dot{background:#10b981}
+.s-offline .srv-dot{background:#ef4444}
+.s-checking .srv-dot{background:#f59e0b;animation:ldot .8s ease infinite}
+.s-online .srv-status{color:#10b981}
+.s-offline .srv-status{color:#ef4444}
+.s-checking .srv-status{color:#f59e0b}
+.srv-url{font-size:10px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srv-open{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:600;color:var(--acc2);background:rgba(99,102,241,.1);border:1px solid rgba(99,102,241,.25);padding:3px 9px;border-radius:6px;margin-top:2px;width:fit-content;transition:background .15s}
+.srv-open:hover{background:rgba(99,102,241,.22)}
+
+/* PLAYER MODAL */
+#pm{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.92);backdrop-filter:blur(14px);display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;visibility:hidden;transition:opacity .28s,visibility .28s}
+#pm.open{opacity:1;visibility:visible}
+#pw{width:min(95vw,1040px);background:var(--bg1);border-radius:18px;overflow:hidden;border:1px solid var(--bd2);box-shadow:0 40px 100px rgba(0,0,0,.8),0 0 0 1px rgba(99,102,241,.15);display:flex;flex-direction:column}
+#phd{display:flex;align-items:center;justify-content:space-between;padding:12px 15px;background:var(--bg2);border-bottom:1px solid var(--bd)}
+.phl{display:flex;align-items:center;gap:10px}
+#plg{width:34px;height:34px;object-fit:contain;border-radius:7px;background:var(--bg);padding:4px}
+#pnm{font-family:'Outfit',sans-serif;font-weight:800;font-size:14.5px}
+#pmt{display:flex;align-items:center;gap:5px;margin-top:3px;flex-wrap:wrap}
+#pcnt{font-size:11px;color:var(--t2)}
+.ptag-yt{font-size:9px;font-weight:700;color:#ff4d4d;background:rgba(255,77,77,.12);border:1px solid rgba(255,77,77,.3);padding:2px 6px;border-radius:4px;font-family:'Outfit',sans-serif}
+.ptag-hls{font-size:9px;font-weight:700;color:var(--acc2);background:rgba(99,102,241,.12);border:1px solid rgba(99,102,241,.3);padding:2px 6px;border-radius:4px;font-family:'Outfit',sans-serif}
+.ptag-sc{font-size:9px;font-weight:700;color:#ff5500;background:rgba(255,85,0,.12);border:1px solid rgba(255,85,0,.3);padding:2px 6px;border-radius:4px;font-family:'Outfit',sans-serif}
+#close-btn{width:30px;height:30px;border-radius:7px;border:1px solid var(--bd2);background:var(--bg3);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--t2);transition:background .15s,color .15s}
+#close-btn:hover{background:#ef4444;color:#fff;border-color:#ef4444}
+#pva{position:relative;background:#000;aspect-ratio:16/9;width:100%;max-height:60vh;overflow:hidden}
+#hv{width:100%;height:100%;display:block;background:#000;outline:none}
+#yf,#scf{position:absolute;inset:0;width:100%;height:100%;border:none;background:#000;display:none}
+#yf.vis,#scf.vis{display:block}
+#pspin{position:absolute;inset:0;background:rgba(6,6,15,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+#pspin.h{display:none}
+#pspin p{font-size:12px;color:var(--t3);font-family:'Outfit',sans-serif}
+#perr{position:absolute;inset:0;background:var(--bg1);display:none;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:var(--t2);text-align:center;padding:24px}
+#perr.vis{display:flex}
+.pe-ico{color:var(--t3);margin-bottom:2px}
+.pe-t{font-family:'Outfit',sans-serif;font-size:16px;font-weight:700}
+.pe-s{font-size:12px;color:var(--t3);max-width:280px}
+.try-ext{display:inline-flex;align-items:center;gap:6px;background:rgba(99,102,241,.14);border:1px solid rgba(99,102,241,.32);color:var(--acc2);padding:7px 15px;border-radius:9px;font-size:12px;font-weight:600;cursor:pointer;transition:background .15s;margin-top:6px}
+.try-ext:hover{background:rgba(99,102,241,.24)}
+#pct{display:flex;align-items:center;gap:8px;padding:10px 15px;background:var(--bg2);border-top:1px solid var(--bd);flex-wrap:wrap}
+.cb{width:32px;height:32px;border-radius:8px;border:1px solid var(--bd2);background:var(--bg3);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--t2);transition:background .15s,color .15s}
+.cb:hover{background:var(--acc);color:#fff;border-color:var(--acc)}
+#vol{-webkit-appearance:none;width:76px;height:4px;background:var(--bg3);border-radius:2px;outline:none;cursor:pointer}
+#vol::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;background:var(--acc);border-radius:50%;cursor:pointer}
+.cgap{flex:1}
+#qlbl{font-size:11px;color:var(--t3);font-family:'Outfit',sans-serif}
+#rtb{font-size:11px;font-weight:600;color:var(--acc2);cursor:pointer;background:none;border:none;padding:4px 8px;border-radius:6px;transition:background .15s}
+#rtb:hover{background:var(--bg3)}
+
+/* MOBILE OVERLAY */
+#mob-ov{display:none;position:fixed;inset:0;z-index:190;background:rgba(0,0,0,.58);backdrop-filter:blur(4px);pointer-events:none}
+#mob-ov.vis{pointer-events:all}
+
+/* TOAST */
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(100px);z-index:8000;background:var(--bg2);border:1px solid var(--bd2);border-radius:12px;padding:11px 18px;display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--t2);white-space:nowrap;max-width:calc(100vw - 40px);box-shadow:0 8px 32px rgba(0,0,0,.6);transition:transform .4s cubic-bezier(.34,1.56,.64,1),opacity .4s;opacity:0;pointer-events:none}
+#toast.show{transform:translateX(-50%) translateY(0);opacity:1;pointer-events:auto}
+#toast.ok .ti{color:var(--live)}#toast.warn .ti{color:#f59e0b}#toast.info .ti{color:var(--acc2)}
+.ti{font-size:15px;flex-shrink:0}
+#toast-x{margin-left:4px;width:18px;height:18px;border-radius:4px;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:var(--t3);transition:color .15s;background:none;border:none;font-size:13px}
+#toast-x:hover{color:var(--t)}
+
+/* IPTV BANNER */
+#iptv-banner{display:none;margin:0 20px 4px;padding:10px 15px;border-radius:10px;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.22);font-size:12px;color:#fbbf24;align-items:center;gap:10px;flex-wrap:wrap}
+#iptv-banner.show{display:flex}
+#iptv-retry{margin-left:auto;background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.35);color:#fbbf24;padding:4px 11px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background .15s}
+#iptv-retry:hover{background:rgba(245,158,11,.28)}
+
+/* RESPONSIVE */
+@media(max-width:768px){
+  #sb{transform:translateX(-100%);width:var(--sb) !important;transition:transform .3s cubic-bezier(.4,0,.2,1)}
+  #sb.mo{transform:translateX(0)}
+  #main{margin-left:0 !important}
+  #mob-ov{display:block}
+  #hero{height:360px}
+  .h-body{padding:100px 16px 36px}
+  #httl{font-size:24px}
+  #pct{gap:6px;padding:8px 11px}
+  #vol{width:56px}
+  .hbtns .btn-s{display:none}
+  #pw{width:100vw;border-radius:0}
+  #pva{max-height:55vw}
+}
+@media(max-width:480px){
+  #httl{font-size:20px}
+  .h-body{padding:88px 12px 26px}
+  #topbar{padding:9px 11px;gap:7px}
+  .card{width:132px}
+  .cthumb{height:78px}
+  .ch-hd{font-size:16px;padding:0 12px}
+  .crow{padding:4px 12px 10px;gap:8px}
+  .cgrid,.srv-grid{padding:0 12px;gap:9px}
+}
+</style>
+</head>
+<body>
+<div id="grain" aria-hidden="true"></div>
+<div id="pbar" aria-hidden="true"></div>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div class="slogo">⚡ StreamVault BD</div>
+  <div class="ring"></div>
+  <p id="smsg">Loading live channels…</p>
+</div>
+
+<!-- APP -->
+<div id="app" style="display:none">
+  <div id="mob-ov"></div>
+
+  <!-- SIDEBAR -->
+  <aside id="sb">
+    <div class="sb-hd">
+      <div class="sb-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></div>
+      <div class="sb-wm">StreamVault BD</div>
+    </div>
+    <nav id="sbnav">
+      <div class="sb-lbl">🇧🇩 Bangladesh</div>
+      <div class="nv on" data-cat="all"        tabindex="0" role="button"><svg data-lucide="tv-2"></svg><span class="lbl">All Channels</span></div>
+      <div class="nv"    data-cat="bd-news"    tabindex="0" role="button"><svg data-lucide="flag"></svg><span class="lbl">BD News Live</span></div>
+      <div class="nv"    data-cat="bd-movie"   tabindex="0" role="button"><svg data-lucide="clapperboard"></svg><span class="lbl">BD Movie Servers</span></div>
+      <div class="nv"    data-cat="bdix"       tabindex="0" role="button"><svg data-lucide="server"></svg><span class="lbl">BDIX Servers</span></div>
+      <div class="sb-lbl">Live TV</div>
+      <div class="nv"    data-cat="news"       tabindex="0" role="button"><svg data-lucide="newspaper"></svg><span class="lbl">World News</span></div>
+      <div class="nv"    data-cat="sports"     tabindex="0" role="button"><svg data-lucide="trophy"></svg><span class="lbl">Sports</span></div>
+      <div class="nv"    data-cat="movies"     tabindex="0" role="button"><svg data-lucide="film"></svg><span class="lbl">Movies</span></div>
+      <div class="nv"    data-cat="entertainment" tabindex="0" role="button"><svg data-lucide="star"></svg><span class="lbl">Entertainment</span></div>
+      <div class="nv"    data-cat="documentary" tabindex="0" role="button"><svg data-lucide="book-open"></svg><span class="lbl">Documentary</span></div>
+      <div class="nv"    data-cat="kids"       tabindex="0" role="button"><svg data-lucide="smile"></svg><span class="lbl">Kids</span></div>
+      <div class="sb-lbl">Music</div>
+      <div class="nv"    data-cat="music"      tabindex="0" role="button"><svg data-lucide="music"></svg><span class="lbl">Music 🎵</span></div>
+      <div class="nv"    data-cat="youtube"    tabindex="0" role="button"><svg data-lucide="youtube"></svg><span class="lbl">YouTube Live</span></div>
+      <div class="sb-lbl">More</div>
+      <div class="nv"    data-cat="cooking"    tabindex="0" role="button"><svg data-lucide="utensils-crossed"></svg><span class="lbl">Cooking</span></div>
+      <div class="nv"    data-cat="travel"     tabindex="0" role="button"><svg data-lucide="globe"></svg><span class="lbl">Travel</span></div>
+      <div class="nv"    data-cat="business"   tabindex="0" role="button"><svg data-lucide="bar-chart-2"></svg><span class="lbl">Business</span></div>
+      <div class="nv"    data-cat="religious"  tabindex="0" role="button"><svg data-lucide="heart"></svg><span class="lbl">Religious</span></div>
+    </nav>
+    <div class="sb-ft">
+      <div class="sb-badge">
+        <div class="sb-n" id="ch-cnt">—</div>
+        <div class="sb-s">Channels &amp; Servers</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main id="main">
+    <header id="topbar">
+      <div class="ib" id="sb-toggle" tabindex="0" role="button" aria-label="Toggle sidebar">
+        <svg data-lucide="panel-left-open" width="17" height="17" stroke="currentColor" fill="none"></svg>
+      </div>
+      <div class="srch">
+        <svg data-lucide="search" width="14" height="14" stroke="currentColor" fill="none"></svg>
+        <input id="sq" type="search" autocomplete="off" spellcheck="false" placeholder="Search channels, servers, categories…"/>
+      </div>
+      <div class="top-r">
+        <div class="lpill"><div class="ldot"></div>LIVE</div>
+      </div>
+    </header>
+
+    <section id="hero">
+      <div class="h-bg" id="h-bg"></div>
+      <div class="h-grd"></div>
+      <div class="h-body">
+        <div class="h-tags">
+          <span class="tg-live"><span class="ldot"></span>LIVE NOW</span>
+          <span class="tg-cat" id="hcat">TV</span>
+          <span id="hyt"  class="tg-yt"   style="display:none">YouTube</span>
+          <span id="hsc"  class="tg-sc"   style="display:none">SoundCloud</span>
+          <span id="hbdix" class="tg-bdix" style="display:none">BDIX</span>
+        </div>
+        <div class="h-row">
+          <img id="hlogo" src="" alt="" width="54" height="54" onerror="SV.imgErr(this)"/>
+          <div>
+            <h1 id="httl">Loading…</h1>
+            <p  id="hsub"></p>
+          </div>
+        </div>
+        <div class="hbtns">
+          <button class="btn-p" id="btn-hero-play">
+            <svg data-lucide="play" width="15" height="15" fill="currentColor" stroke="none"></svg>
+            Watch Now
+          </button>
+          <button class="btn-s" id="btn-hero-next">
+            <svg data-lucide="shuffle" width="14" height="14" stroke="currentColor" fill="none"></svg>
+            Next Channel
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <div id="content">
+      <div id="iptv-banner">
+        <span>⚠️</span>
+        <span><b>Global IPTV unavailable</b> — BD & built-in channels work fine.</span>
+        <button id="iptv-retry">↺ Retry</button>
+      </div>
+      <div id="sp" style="display:none"></div>
+      <div id="cc"></div>
+    </div>
+  </main>
+</div>
+
+<!-- TOAST -->
+<div id="toast">
+  <span class="ti" id="toast-icon">ℹ️</span>
+  <span id="toast-msg"></span>
+  <button id="toast-x">✕</button>
+</div>
+
+<!-- PLAYER MODAL -->
+<div id="pm" role="dialog" aria-modal="true">
+  <div id="pw">
+    <div id="phd">
+      <div class="phl">
+        <img id="plg" src="" alt="" width="34" height="34" onerror="SV.imgErr(this)"/>
+        <div>
+          <div id="pnm">Channel</div>
+          <div id="pmt">
+            <span class="tg-live" style="font-size:9px;padding:2px 7px"><span class="ldot"></span>LIVE</span>
+            <span id="pcnt"></span>
+            <span id="ptag"></span>
+          </div>
+        </div>
+      </div>
+      <div id="close-btn" tabindex="0" role="button" aria-label="Close">
+        <svg data-lucide="x" width="13" height="13" stroke="currentColor" fill="none"></svg>
+      </div>
+    </div>
+    <div id="pva">
+      <video id="hv" controls autoplay playsinline preload="none"></video>
+      <iframe id="yf" allowfullscreen allow="autoplay;fullscreen;encrypted-media;picture-in-picture"
+        sandbox="allow-scripts allow-same-origin allow-presentation allow-popups allow-forms allow-popups-to-escape-sandbox"
+        title="Live Stream"></iframe>
+      <iframe id="scf" allow="autoplay" title="SoundCloud Player"></iframe>
+      <div id="pspin">
+        <div class="ring"></div>
+        <p>Connecting to stream…</p>
+      </div>
+      <div id="perr">
+        <svg class="pe-ico" data-lucide="wifi-off" width="44" height="44" stroke="currentColor" fill="none"></svg>
+        <div class="pe-t">Stream Unavailable</div>
+        <div class="pe-s">This channel may be offline or geo-restricted.</div>
+        <a id="pyl" class="try-ext" href="#" target="_blank" rel="noopener noreferrer" style="display:none">
+          <svg data-lucide="external-link" width="12" height="12" stroke="currentColor" fill="none"></svg>
+          Open Externally
+        </a>
+      </div>
+    </div>
+    <div id="pct">
+      <div class="cb" id="mute-cb" tabindex="0" role="button">
+        <svg data-lucide="volume-2" width="13" height="13" stroke="currentColor" fill="none"></svg>
+      </div>
+      <input id="vol" type="range" min="0" max="1" step="0.05" value="1"/>
+      <div class="cgap"></div>
+      <span id="qlbl">—</span>
+      <button id="rtb">↺ Retry</button>
+      <div class="cb" id="fs-btn" tabindex="0" role="button">
+        <svg data-lucide="maximize-2" width="13" height="13" stroke="currentColor" fill="none"></svg>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+var SV = window.SV = {};
+
+/* ── FALLBACK IMAGE ── */
+(function(){
+  try{
+    var s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 60"><rect fill="#131324" width="100" height="60"/><rect fill="#1e1e38" x="28" y="12" width="44" height="36" rx="5"/><rect fill="#6366f1" x="38" y="20" width="24" height="18" rx="3"/></svg>';
+    SV.FB='data:image/svg+xml;base64,'+btoa(s);
+  }catch(e){SV.FB='';}
+}());
+SV.imgErr=function(el){el.onerror=null;if(SV.FB)el.src=SV.FB;else el.style.visibility='hidden';};
+
+/* ══════════════════════════════════════════════════════════════
+   CHANNEL DATABASE — 4 types:
+   1. isHLS  → Direct HLS stream (streams[] array)
+   2. isYT   → YouTube iframe (ytVid required)
+   3. isSC   → SoundCloud widget (scWidget)
+   4. isSRV  → BDIX/FTP server card (url, opens in new tab)
+══════════════════════════════════════════════════════════════ */
+var DB = [
+
+  /* ── BD NEWS HLS ── */
+  {id:'bd_somoy',   name:'Somoy TV',          type:'hls', country:'BD', network:'Somoy Media',
+   logo:'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1c/Somoy_TV_Logo.png/200px-Somoy_TV_Logo.png',
+   cats:['bd-news','news'],
+   streams:['https://somoynews.tv/live/stream2/chunks.m3u8',
+            'https://live.somoynews.tv/live/stream/playlist.m3u8',
+            'https://bdix.somoynews.tv/live/stream/index.m3u8']},
+
+  {id:'bd_jamuna',  name:'Jamuna TV',         type:'hls', country:'BD', network:'Jamuna TV',
+   logo:'https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/Jamuna_Television_Logo.png/200px-Jamuna_Television_Logo.png',
+   cats:['bd-news','news'],
+   streams:['https://live-hls.jamunatv.com/live/smil:jamunatv.smil/chunklist_w1024.m3u8',
+            'https://live.jamuna.tv/jamuna/smil:jamuna.stream.smil/chunklist.m3u8']},
+
+  {id:'bd_ch24',    name:'Channel 24',        type:'hls', country:'BD', network:'Channel 24',
+   logo:'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e6/Channel_24_Logo.png/200px-Channel_24_Logo.png',
+   cats:['bd-news','news'],
+   streams:['https://live.channel24bd.tv/channel24/smil:channel24.stream.smil/chunklist.m3u8',
+            'https://bdix.channel24bd.tv/live/channel24/index.m3u8']},
+
+  {id:'bd_rtv',     name:'RTV Bangladesh',    type:'hls', country:'BD', network:'RTV',
+   logo:'https://upload.wikimedia.org/wikipedia/commons/thumb/7/7b/RTV_logo.png/200px-RTV_logo.png',
+   cats:['bd-news','entertainment'],
+   streams:['https://rtv-live.bdix.app/live/rtv/index.m3u8',
+            'https://bdrtvlive-lh.akamaihd.net/i/bdrtv_1@480978/master.m3u8']},
+
+  {id:'bd_desh',    name:'Desh TV',           type:'hls', country:'BD', network:'Desh TV',
+   logo:'https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Desh_TV_logo.png/200px-Desh_TV_logo.png',
+   cats:['bd-news','news'],
+   streams:['https://deshtv-live.bdix.app/live/deshtv/index.m3u8',
+            'https://live.deshtv.com/deshtv/smil:deshtv.stream.smil/chunklist.m3u8']},
+
+  {id:'bd_satv',    name:'SA TV',             type:'hls', country:'BD', network:'SA TV',
+   logo:'https://upload.wikimedia.org/wikipedia/commons/thumb/5/57/SA_TV_logo.png/200px-SA_TV_logo.png',
+   cats:['bd-news','entertainment'],
+   streams:['https://satv-live.bdix.app/live/satv/index.m3u8']},
+
+  {id:'bd_banglavision', name:'Banglavision', type:'hls', country:'BD', network:'Banglavision',
+   logo:'https://upload.wikimedia.org/wikipedia/en/thumb/4/44/Banglavision_logo.png/200px-Banglavision_logo.png',
+   cats:['bd-news','entertainment'],
+   streams:['https://banglavision-live.bdix.app/live/banglavision/index.m3u8',
+            'https://live.banglavision.com/banglavision/smil:banglavision.stream.smil/chunklist.m3u8']},
+
+  {id:'bd_myone',   name:'My One TV',         type:'hls', country:'BD', network:'My One TV',
+   logo:'https://upload.wikimedia.org/wikipedia/en/thumb/c/ca/My_One_TV_Logo.png/200px-My_One_TV_Logo.png',
+   cats:['bd-news','entertainment'],
+   streams:['https://myonetv-live.bdix.app/live/myonetv/index.m3u8']},
+
+  /* BD News via YouTube (with dynamic ID resolver) */
+  {id:'yt_dd_bangla', name:'DD Bangla Live', type:'yt', country:'BD', network:'Doordarshan',
+   logo:'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/Dd_national.png/200px-Dd_national.png',
+   ytCh:'UCt-erDbBowi-3UBurmH4lmA', ytVid:'EnBXdRPbg80',
+   cats:['bd-news','news','youtube']},
+
+  /* ── BDIX / FTP SERVER CARDS (open in new tab) ── */
+  {id:'srv_showtime',  name:'ShowTime BD',       type:'srv', country:'BD', network:'One Net',
+   logo:'🎬', cats:['bd-movie','bdix'],
+   url:'http://www.showtimebd.com',
+   desc:'Movies, Series, Dramas',  badge:'FTP'},
+
+  {id:'srv_dflix',     name:'DFLIX',             type:'srv', country:'BD', network:'Discovery FTP',
+   logo:'🎥', cats:['bd-movie','bdix'],
+   url:'http://dflix.discoveryftp.net',
+   alt:'http://dflix.live',
+   desc:'Less is more. Full HD movies', badge:'BDIX'},
+
+  {id:'srv_crazyctg',  name:'CrazyCTG',          type:'srv', country:'BD', network:'Digital Dot Net',
+   logo:'😜', cats:['bd-movie','bdix'],
+   url:'http://crazyctg.com',
+   desc:'CTG region FTP server',   badge:'FTP'},
+
+  {id:'srv_ctgmovies', name:'CTG Movies',        type:'srv', country:'BD', network:'Digital Dot Net',
+   logo:'🎞️', cats:['bd-movie','bdix'],
+   url:'http://ctgmovies.com',
+   alt:'http://www.ddnbd.fun',
+   desc:'Chittagong movie server',  badge:'BDIX'},
+
+  {id:'srv_circleftp', name:'Circle FTP',        type:'srv', country:'BD', network:'Circle Network',
+   logo:'⭕', cats:['bdix'],
+   url:'http://circleftp.net',
+   alt:'http://ftp1.circleftp.net',
+   desc:'Savar, Dhaka — Always updated', badge:'BDIX'},
+
+  {id:'srv_ftpbd',     name:'FTPBD / BNet',      type:'srv', country:'BD', network:'Business Network',
+   logo:'📦', cats:['bd-movie','bdix'],
+   url:'http://ftpbd.net',
+   alt:'http://server1.ftpbd.net',
+   desc:'20000+ movies & web series',  badge:'FTP'},
+
+  {id:'srv_tajpata',   name:'Tajpata FTP',       type:'srv', country:'BD', network:'Tajpata',
+   logo:'🗂️', cats:['bdix'],
+   url:'http://tajpata.com',
+   alt:'http://file.tajpata.com',
+   desc:'Popular torrent-style server', badge:'BDIX'},
+
+  {id:'srv_khulnaflix',name:'KhulnaFlix',        type:'srv', country:'BD', network:'KhulnaFlix',
+   logo:'🎦', cats:['bd-movie','bdix'],
+   url:'http://khulnaflix.net',
+   alt:'http://file.khulnaflix.net',
+   desc:'Khulna region FTP server', badge:'FTP'},
+
+  {id:'srv_wowmovie',  name:'Wow Movie Zone',    type:'srv', country:'BD', network:'KS Network',
+   logo:'🍿', cats:['bd-movie','bdix'],
+   url:'http://172.27.27.83',
+   alt:'http://172.27.27.84',
+   desc:'HD movies & web series',   badge:'BDIX'},
+
+  {id:'srv_cloudone',  name:'CloudOne Movies',   type:'srv', country:'BD', network:'CloudOne',
+   logo:'☁️', cats:['bd-movie','bdix'],
+   url:'http://www.c1movies.com',
+   alt:'http://bdmovies.net',
+   desc:'Updated movies & games',   badge:'FTP'},
+
+  {id:'srv_bdmovies',  name:'bdmovies.net',      type:'srv', country:'BD', network:'CloudOne',
+   logo:'🎭', cats:['bd-movie','bdix'],
+   url:'http://bdmovies.net',
+   desc:'Latest BD & international movies', badge:'FTP'},
+
+  {id:'srv_naturaltbd',name:'NaturalBD Server',  type:'srv', country:'BD', network:'X-Press Tech',
+   logo:'🌿', cats:['bd-movie','bdix'],
+   url:'http://naturalbd.com',
+   desc:'Bollywood & Hollywood',    badge:'FTP'},
+
+  {id:'srv_samftp',    name:'Sam Online FTP',    type:'srv', country:'BD', network:'Sam Online',
+   logo:'💾', cats:['bdix'],
+   url:'https://samftp.com',
+   alt:'http://172.16.50.4',
+   desc:'Largest FTP in Bangladesh', badge:'BDIX'},
+
+  {id:'srv_ebox',      name:'eBox Live',         type:'srv', country:'BD', network:'Exord Online',
+   logo:'📺', cats:['bdix'],
+   url:'http://www.ebox.live',
+   alt:'http://tv.ebox.live',
+   desc:'Live TV + FTP server',     badge:'BDIX'},
+
+  {id:'srv_sunplex',   name:'Sunplex',           type:'srv', country:'BD', network:'Sunplex',
+   logo:'☀️', cats:['bd-movie','bdix'],
+   url:'http://sunplex.net',
+   desc:'Hindi, South Indian movies', badge:'FTP'},
+
+  {id:'srv_nagordola', name:'Nagordola / Carnival',type:'srv',country:'BD',network:'Carnival',
+   logo:'🎡', cats:['bdix'],
+   url:'http://nagordola.com',
+   desc:'Carnival Internet FTP',    badge:'BDIX'},
+
+  {id:'srv_moviemela', name:'Movie Mela',        type:'srv', country:'BD', network:'FutureNet',
+   logo:'🎪', cats:['bd-movie','bdix'],
+   url:'http://vdomela.com',
+   desc:'Uttara Dhaka based server', badge:'FTP'},
+
+  {id:'srv_iboxbd',    name:'iBox BD',           type:'srv', country:'BD', network:'iBox',
+   logo:'📱', cats:['bdix'],
+   url:'https://iboxbd.club',
+   alt:'http://iboxbd.online',
+   desc:'New movies & web series',  badge:'BDIX'},
+
+  {id:'srv_flixhub',   name:'FlixHub',           type:'srv', country:'BD', network:'FlixHub',
+   logo:'🔥', cats:['bd-movie','bdix'],
+   url:'http://flixhub.net',
+   desc:'Hindi & English content',  badge:'FTP'},
+
+  /* ── INTERNATIONAL NEWS HLS ── */
+  {id:'ch_alj',  name:'Al Jazeera English', type:'hls', country:'QA', network:'Al Jazeera',
+   logo:'https://upload.wikimedia.org/wikipedia/en/thumb/f/f2/Al_Jazeera_Media_Network_Logo.svg/200px-Al_Jazeera_Media_Network_Logo.svg.png',
+   cats:['news'],
+   streams:['https://live-hls-web-aje.getaj.net/AJE/index.m3u8',
+            'https://d35j504z0x2vu2.cloudfront.net/v1/master/0bc8e8376bd8417a1b6761138aa41c26c7309312/al-jazeera-english/playlist.m3u8']},
+
+  {id:'ch_dw',   name:'DW News', type:'hls', country:'DE', network:'Deutsche Welle',
+   logo:'https://upload.wikimedia.org/wikipedia/commons/thumb/7/75/Deutsche_Welle_symbol_2012.svg/200px-Deutsche_Welle_symbol_2012.svg.png',
+   cats:['news'],
+   streams:['https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/stream01/streamPlaylist.m3u8',
+            'https://dwamdstream104.akamaized.net/hls/live/2015530/dwstream104/stream05/streamPlaylist.m3u8']},
+
+  {id:'ch_f24',  name:'France 24 English', type:'hls', country:'FR', network:'France 24',
+   logo:'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9a/France_24_logo.svg/200px-France_24_logo.svg.png',
+   cats:['news'],
+   streams:['https://stream.france24.com/hls/live/2037162/F24_EN_LO_HLS/master.m3u8',
+            'https://f24hls-i.akamaihd.net/hls/live/221147/F24_EN_LO_HLS/master.m3u8']},
+
+  {id:'ch_nhk',  name:'NHK World Japan', type:'hls', country:'JP', network:'NHK',
+   logo:'https://upload.wikimedia.org/wikipedia/commons/thumb/0/09/NHK_World_logo.svg/200px-NHK_World_logo.svg.png',
+   cats:['news'],
+   streams:['https://nhkwlive-ojp.akamaized.net/hls/live/2003459-b/nhkwlive-ojp-en/index_1M.m3u8',
+            'https://nhkwlive-xjp.akamaized.net/hls/live/2003459-b/nhkwlive-xjp-en/index.m3u8']},
+
+  {id:'ch_cgtn', name:'CGTN English', type:'hls', country:'CN', network:'CGTN',
+   logo:'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/China_Global_Television_Network_logo.svg/200px-China_Global_Television_Network_logo.svg.png',
+   cats:['news'],
+   streams:['https://news.cgtn.com/resource/live/english/cgtn-news.m3u8']},
+
+  {id:'ch_sky',  name:'Sky News', type:'hls', country:'GB', network:'Sky News',
+   logo:'https://upload.wikimedia.org/wikipedia/en/thumb/8/80/Sky_News_logo_2016.svg/200px-Sky_News_logo_2016.svg.png',
+   cats:['news'],
+   streams:['https://linear417-gb-hls1-prd-ak.cdn.skycdp.com/100e/Content/HLS_001_1080_30/Live/channel(skynews)/index_1080-30.m3u8']},
+
+  {id:'ch_trt',  name:'TRT World', type:'hls', country:'TR', network:'TRT',
+   logo:'https://upload.wikimedia.org/wikipedia/commons/thumb/2/29/TRT_World_logo.svg/200px-TRT_World_logo.svg.png',
+   cats:['news'],
+   streams:['https://trtcanlitv-lh.akamaihd.net/i/TRTWORLD_1@321783/master.m3u8',
+            'https://tv-trtworld.medya.trt.com.tr/master.m3u8']},
+
+  {id:'ch_voa',  name:'VOA News', type:'hls', country:'US', network:'Voice of America',
+   logo:'https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/Voice_of_America_logo.svg/200px-Voice_of_America_logo.svg.png',
+   cats:['news'],
+   streams:['https://voa-ingest.akamaized.net/hls/live/2033874/tvmc06/playlist.m3u8']},
+
+  {id:'ch_ndtv', name:'NDTV 24x7', type:'hls', country:'IN', network:'NDTV',
+   logo:'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c6/NDTV_247.svg/200px-NDTV_247.svg.png',
+   cats:['news'],
+   streams:['https://ndtv24x7elemarchana.akamaized.net/hls/live/2003678/ndtv24x7/ndtv24x7master.m3u8']},
+
+  {id:'ch_eur',  name:'Euronews English', type:'hls', country:'FR', network:'Euronews',
+   logo:'https://upload.wikimedia.org/wikipedia/commons/thumb/6/62/Euronews_2022.svg/200px-Euronews_2022.svg.png',
+   cats:['news'],
+   streams:['https://euronews-euronews-english-1-eu.samsung.wurl.tv/manifest/playlist.m3u8',
+            'https://rakuten-euronewsenglish-1-gb.samsung.wurl.tv/manifest/playlist.m3u8']},
+
+  /* International news via YouTube */
+  {id:'yt_alj',  name:'Al Jazeera (YT)', type:'yt', country:'QA', network:'YouTube Live',
+   logo:'https://upload.wikimedia.org/wikipedia/en/thumb/f/f2/Al_Jazeera_Media_Network_Logo.svg/200px-Al_Jazeera_Media_Network_Logo.svg.png',
+   ytCh:'UCNye-wNBqNL5ZzHSJdse18g', ytVid:'B7NpctTMSKs', cats:['news','youtube']},
+
+  {id:'yt_sky',  name:'Sky News (YT)', type:'yt', country:'GB', network:'YouTube Live',
+   logo:'https://upload.wikimedia.org/wikipedia/en/thumb/8/80/Sky_News_logo_2016.svg/200px-Sky_News_logo_2016.svg.png',
+   ytCh:'UCoMdktPbSTixAyNGwb-UYkQ', ytVid:'9Auq9mYxFEE', cats:['news','youtube']},
+
+  {id:'yt_dw',   name:'DW News (YT)', type:'yt', country:'DE', network:'YouTube Live',
+   logo:'https://upload.wikimedia.org/wikipedia/commons/thumb/7/75/Deutsche_Welle_symbol_2012.svg/200px-Deutsche_Welle_symbol_2012.svg.png',
+   ytCh:'UCknLrEdhRCp1aegoMqRaCZg', ytVid:'bSBiGVlSS84', cats:['news','youtube']},
+
+  {id:'yt_abc',  name:'ABC News Live', type:'yt', country:'US', network:'YouTube Live',
+   logo:'https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/ABC_News_logo.svg/200px-ABC_News_logo.svg.png',
+   ytCh:'UCBi2mrWuNuyYy4gbM6fU18Q', ytVid:'W1ye-3Ac0GY', cats:['news','youtube']},
+
+  {id:'yt_wion', name:'WION News', type:'yt', country:'IN', network:'YouTube Live',
+   logo:'https://upload.wikimedia.org/wikipedia/en/thumb/c/c3/Wion_logo.png/200px-Wion_logo.png',
+   ytCh:'UCMjCRNGAkp8vRQr_w_HpQbw', ytVid:'p3E24vN7EkM', cats:['news','youtube']},
+
+  /* ── DOCUMENTARY ── */
+  {id:'ch_nasa', name:'NASA TV Live', type:'hls', country:'US', network:'NASA',
+   logo:'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/NASA_logo.svg/200px-NASA_logo.svg.png',
+   cats:['documentary'],
+   streams:['https://nasa-i.akamaihd.net/hls/live/253565/NASA-NTV1-HLS/master.m3u8',
+            'https://nasa-i.akamaihd.net/hls/live/253566/NASA-NTV2-HLS/master.m3u8']},
+
+  /* ── SPORTS ── */
+  {id:'yt_olym', name:'Olympic Channel', type:'yt', country:'US', network:'YouTube Live',
+   logo:'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/Olympic_rings_without_rims.svg/200px-Olympic_rings_without_rims.svg.png',
+   ytCh:'UCTl3QQTvqHFjurroKxexy2Q', ytVid:'s-r7S9gODOI', cats:['sports','youtube']},
+
+  /* ── MUSIC — SoundCloud (100% no CORS, no Error 153) ── */
+  {id:'sc_shadhin',  name:'Shadhin Music',       type:'sc', country:'BD', network:'SoundCloud',
+   logo:'https://a-v2.sndcdn.com/assets/images/sc-icons/favicon-2cadd14b.ico',
+   cats:['music','bd-news'],
+   scWidget:'https://w.soundcloud.com/player/?url=https%3A//soundcloud.com/shadhinmusic&color=%236366f1&auto_play=true&hide_related=false&show_comments=false&show_user=true&visual=true',
+   extUrl:'https://soundcloud.com/shadhinmusic'},
+
+  {id:'sc_bd_pop',   name:'Bangla Pop Radio',    type:'sc', country:'BD', network:'SoundCloud',
+   logo:'https://a-v2.sndcdn.com/assets/images/sc-icons/favicon-2cadd14b.ico',
+   cats:['music'],
+   scWidget:'https://w.soundcloud.com/player/?url=https%3A//soundcloud.com/banglamusic&color=%23ec4899&auto_play=true&hide_related=false&show_comments=false&visual=true',
+   extUrl:'https://soundcloud.com/banglamusic'},
+
+  {id:'sc_lofi',     name:'Lofi Radio',          type:'sc', country:'US', network:'SoundCloud',
+   logo:'https://a-v2.sndcdn.com/assets/images/sc-icons/favicon-2cadd14b.ico',
+   cats:['music'],
+   scWidget:'https://w.soundcloud.com/player/?url=https%3A//soundcloud.com/lofirecords&color=%236366f1&auto_play=true&hide_related=false&show_comments=false&visual=true',
+   extUrl:'https://soundcloud.com/lofirecords'},
+
+  {id:'sc_hiphop',   name:'Hip-Hop Mix',         type:'sc', country:'US', network:'SoundCloud',
+   logo:'https://a-v2.sndcdn.com/assets/images/sc-icons/favicon-2cadd14b.ico',
+   cats:['music'],
+   scWidget:'https://w.soundcloud.com/player/?url=https%3A//soundcloud.com/thesource&color=%23f59e0b&auto_play=true&hide_related=false&show_comments=false&visual=true',
+   extUrl:'https://soundcloud.com/thesource'},
+
+  {id:'sc_edm',      name:'EDM / Electronic',    type:'sc', country:'NL', network:'SoundCloud',
+   logo:'https://a-v2.sndcdn.com/assets/images/sc-icons/favicon-2cadd14b.ico',
+   cats:['music'],
+   scWidget:'https://w.soundcloud.com/player/?url=https%3A//soundcloud.com/diplo&color=%238b5cf6&auto_play=true&hide_related=false&show_comments=false&visual=true',
+   extUrl:'https://soundcloud.com/diplo'},
+
+  {id:'sc_chill',    name:'Chill Vibes',         type:'sc', country:'US', network:'SoundCloud',
+   logo:'https://a-v2.sndcdn.com/assets/images/sc-icons/favicon-2cadd14b.ico',
+   cats:['music'],
+   scWidget:'https://w.soundcloud.com/player/?url=https%3A//soundcloud.com/chillglobal&color=%2310b981&auto_play=true&hide_related=false&show_comments=false&visual=true',
+   extUrl:'https://soundcloud.com/chillglobal'},
+
+  /* ── MUSIC — YouTube 24/7 (permanent IDs) ── */
+  {id:'yt_lofi',     name:'Lofi Girl 24/7',      type:'yt', country:'FR', network:'YouTube 24/7',
+   logo:'https://yt3.ggpht.com/ytc/AIdro_nfHcMp2OPKM3DVqE7FbdHlHMOQYCmzHt-WJ5AOEQ=s200',
+   ytVid:'jfKfPfyJRdk', ytVidPerm:true, cats:['music','youtube']},
+
+  {id:'yt_chill',    name:'Chillhop 24/7',       type:'yt', country:'NL', network:'YouTube 24/7',
+   logo:'https://yt3.ggpht.com/ytc/AIdro_n0KFxL1NvS1JVONMuVLVhkClDCc9wZ6hTxPgwFHg=s200',
+   ytVid:'5yx6BWlEVcY', ytVidPerm:true, cats:['music','youtube']},
+
+  {id:'yt_jazz',     name:'Jazz 24/7',           type:'yt', country:'US', network:'YouTube 24/7',
+   logo:'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c4/Fontainebleau_-_jazz.svg/200px-Fontainebleau_-_jazz.svg.png',
+   ytVid:'Dx5qFachd3A', ytVidPerm:true, cats:['music','youtube']},
+
+  {id:'yt_classical',name:'Classical Music 24/7',type:'yt', country:'AT', network:'YouTube 24/7',
+   logo:'https://i.ytimg.com/vi/DWcJFNfaw9c/hqdefault.jpg',
+   ytVid:'DWcJFNfaw9c', ytVidPerm:true, cats:['music','youtube']},
+
+  {id:'yt_synth',    name:'Synthwave 24/7',      type:'yt', country:'US', network:'YouTube 24/7',
+   logo:'https://i.ytimg.com/vi/4xDzrJKXOOY/hqdefault.jpg',
+   ytVid:'4xDzrJKXOOY', ytVidPerm:true, cats:['music','youtube']},
+
+  {id:'yt_sleep',    name:'Sleep Music 24/7',    type:'yt', country:'US', network:'YouTube 24/7',
+   logo:'https://i.ytimg.com/vi/1ZYbU82GVz4/hqdefault.jpg',
+   ytVid:'1ZYbU82GVz4', ytVidPerm:true, cats:['music','youtube']},
+
+  /* ── KIDS ── */
+  {id:'yt_pf',       name:'Pinkfong Kids Songs', type:'yt', country:'KR', network:'YouTube Live',
+   logo:'https://yt3.ggpht.com/ytc/AIdro_koiSRBgBDvNW8o2oeX0bfvKPxZvmHkBJXBn2QKOA=s200',
+   ytCh:'UCcdwLMPsaU2ezNSJU1nFoBg', ytVid:'IHsRXSCijBc', cats:['kids','youtube']},
+];
+
+/* ── Normalise DB entries ── */
+DB.forEach(function(c){
+  c.isHLS = (c.type==='hls');
+  c.isYT  = (c.type==='yt');
+  c.isSC  = (c.type==='sc');
+  c.isSRV = (c.type==='srv');
+  if(!c.network) c.network = 'Live TV';
+});
+
+/* ── CATEGORIES ── */
+var CATS = [
+  {id:'bd-news',      label:'🇧🇩 BD News Live',  e:'🇧🇩'},
+  {id:'bd-movie',     label:'BD Movie Servers',  e:'🎬'},
+  {id:'bdix',         label:'All BDIX Servers',  e:'🖥️'},
+  {id:'news',         label:'World News',         e:'📰'},
+  {id:'youtube',      label:'YouTube Live',       e:'▶️'},
+  {id:'sports',       label:'Sports',             e:'🏆'},
+  {id:'movies',       label:'Movies',             e:'🎥'},
+  {id:'music',        label:'Music',              e:'🎵'},
+  {id:'entertainment',label:'Entertainment',      e:'⭐'},
+  {id:'documentary',  label:'Documentary',        e:'📡'},
+  {id:'kids',         label:'Kids',               e:'🎠'},
+  {id:'cooking',      label:'Cooking',            e:'🍳'},
+  {id:'travel',       label:'Travel',             e:'🌍'},
+  {id:'business',     label:'Business',           e:'📊'},
+  {id:'religious',    label:'Religious',          e:'🕊️'},
+];
+
+var HERO_BG = {
+  'bd-news':'https://images.unsplash.com/photo-1504711434969-e33886168f5c?w=1400&q=70',
+  news:     'https://images.unsplash.com/photo-1495020689067-958852a7765e?w=1400&q=70',
+  sports:   'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=1400&q=70',
+  music:    'https://images.unsplash.com/photo-1501386761578-eaa54b4f20a3?w=1400&q=70',
+  movies:   'https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=1400&q=70',
+  def:      'https://images.unsplash.com/photo-1574375927938-d5a98e8ffe85?w=1400&q=70',
+};
+
+/* ── API SOURCES for global IPTV ── */
+var API_CDN    = 'https://cdn.jsdelivr.net/gh/iptv-org/iptv-org.github.io/api';
+var API_RAW    = 'https://raw.githubusercontent.com/iptv-org/iptv-org.github.io/gh-pages/api';
+var API_DIRECT = 'https://iptv-org.github.io/api';
+var CORS_PROXIES = [
+  'https://corsproxy.io/?url=',
+  'https://api.allorigins.win/raw?url=',
+  'https://api.codetabs.com/v1/proxy?quest=',
+  'https://thingproxy.freeboard.io/fetch/',
+];
+var HLS_PROXIES = ['','https://corsproxy.io/?url=','https://api.allorigins.win/raw?url=','https://thingproxy.freeboard.io/fetch/'];
+
+/* ── STATE ── */
+var allCh = [], chMap = {}, stMap = {}, heroPool = [], heroIdx = 0, heroTmr = null;
+var hlsInst = null, curUrls = [], curCh = null, curAttempts = [], curAttemptI = 0;
+var sbCol = false, curCat = 'all', ytVidCache = {};
+var iptvRetryCount = 0, IPTV_MAX_RETRY = 2;
+
+/* ── BOOT ── */
+function boot() {
+  /* Pre-populate stMap for HLS channels */
+  DB.forEach(function(c){
+    if(c.isHLS && c.streams && c.streams.length) stMap[c.id] = c.streams.slice();
+  });
+  allCh = DB.slice();
+  DB.forEach(function(c){ chMap[c.id] = c; });
+  setMsg('Loading channels…');
+  setTimeout(function(){ launchUI(); fetchIPTV(); }, 300);
+}
+
+function launchUI() {
+  document.getElementById('splash').classList.add('gone');
+  document.getElementById('app').style.display = '';
+  updateCount();
+  heroPool = shuffle(DB.filter(function(c){ return !c.isSRV && c.logo && c.logo.length > 2; }));
+  renderHero(0);
+  renderCats();
+  try{ lucide.createIcons(); }catch(e){}
+  wireListeners();
+  heroTmr = setInterval(function(){
+    if(!document.getElementById('pm').classList.contains('open')) advanceHero();
+  }, 10000);
+}
+
+/* ── WIRE LISTENERS ── */
+function wireListeners() {
+  on('sb-toggle','click', toggleSB);
+  on('mob-ov','click', closeMob);
+  var nav = document.getElementById('sbnav');
+  nav.addEventListener('click', function(e){
+    var nv = e.target.closest('.nv[data-cat]');
+    if(nv) filterCat(nv.getAttribute('data-cat'), nv);
+  });
+  nav.addEventListener('keydown', function(e){
+    if(e.key==='Enter'||e.key===' '){ var nv=e.target.closest('.nv[data-cat]'); if(nv){e.preventDefault();filterCat(nv.getAttribute('data-cat'),nv);} }
+  });
+  on('sq','input', function(){ doSearch(this.value); });
+  on('btn-hero-play','click', playHero);
+  on('btn-hero-next','click', advanceHero);
+  var cc = document.getElementById('cc'), sp = document.getElementById('sp');
+  cc.addEventListener('click', onContainerClick);
+  sp.addEventListener('click', onContainerClick);
+  on('pm','click', function(e){ if(e.target===this) closePlayer(); });
+  on('close-btn','click', closePlayer);
+  on('mute-cb','click', toggleMute);
+  on('vol','input', function(){ setVol(this.value); });
+  on('rtb','click', retryStream);
+  on('fs-btn','click', toggleFS);
+  on('iptv-retry','click', function(){ document.getElementById('iptv-banner').classList.remove('show'); iptvRetryCount=0; fetchIPTV(); });
+  on('toast-x','click', function(){ document.getElementById('toast').classList.remove('show'); });
+  document.addEventListener('keydown', function(e){
+    if(!document.getElementById('pm').classList.contains('open')) return;
+    if(e.key==='Escape') closePlayer();
+    else if(e.key==='f'||e.key==='F') toggleFS();
+    else if(e.key==='m'||e.key==='M') toggleMute();
+  });
+}
+
+function onContainerClick(e) {
+  var btn = e.target.closest('button.arr[data-row]');
+  if(btn){ var row=document.getElementById(btn.getAttribute('data-row')); if(row) row.scrollBy({left:parseInt(btn.getAttribute('data-dir'),10)*520,behavior:'smooth'}); return; }
+  var card = e.target.closest('.card[data-id]');
+  if(card){ var ch=chMap[card.getAttribute('data-id')]; if(ch) openChannel(ch); }
+  var sc = e.target.closest('.srv-card[data-id]');
+  if(sc){ var sv=chMap[sc.getAttribute('data-id')]; if(sv) openServer(sv); }
+}
+
+/* ── IPTV FETCH ── */
+function fetchIPTV() {
+  setBar(8,true);
+  var chUrls=[API_CDN+'/channels.json',API_RAW+'/channels.json',API_DIRECT+'/channels.json'];
+  var stUrls=[API_CDN+'/streams.json',API_RAW+'/streams.json',API_DIRECT+'/streams.json'];
+  fetchWithFallbacks(chUrls).then(function(chData){
+    setBar(50);
+    return fetchWithFallbacks(stUrls).then(function(stData){ return {ch:chData,st:stData}; });
+  }).then(function(r){
+    setBar(82);
+    r.st.forEach(function(s){ if(!s.channel||!s.url) return; if(!stMap[s.channel]) stMap[s.channel]=[]; stMap[s.channel].push(s.url); });
+    var added=0;
+    r.ch.forEach(function(c){
+      if(!c.id||!c.name||!c.logo) return;
+      if(c.is_nsfw) return;
+      if(!stMap[c.id]||!stMap[c.id].length) return;
+      if(chMap[c.id]) return;
+      c.type='hls'; c.isHLS=true; c.isYT=false; c.isSC=false; c.isSRV=false;
+      c.cats=c.categories||[]; c.streams=stMap[c.id].slice();
+      chMap[c.id]=c; allCh.push(c); added++;
+    });
+    updateCount();
+    if(curCat==='all') renderCats(); else renderCatById(curCat);
+    try{ lucide.createIcons(); }catch(e){}
+    setBar(100); setTimeout(function(){ setBar(0,false); },700);
+    showToast('ok','✓ '+allCh.length.toLocaleString()+' channels loaded',3500);
+    document.getElementById('iptv-banner').classList.remove('show');
+  }).catch(function(){
+    setBar(0,false);
+    document.getElementById('iptv-banner').classList.add('show');
+    showToast('warn','Global IPTV unavailable — BD channels work fine',5000);
+    if(iptvRetryCount<IPTV_MAX_RETRY){ iptvRetryCount++; setTimeout(fetchIPTV, iptvRetryCount*8000); }
+  });
+}
+
+function fetchWithFallbacks(baseUrls) {
+  var attempts=[];
+  baseUrls.forEach(function(u){ attempts.push(u); });
+  CORS_PROXIES.forEach(function(p){ baseUrls.forEach(function(u){ attempts.push(p+encodeURIComponent(u)); }); });
+  var i=0;
+  function next(){
+    if(i>=attempts.length) return Promise.reject(new Error('All exhausted'));
+    var t=attempts[i++], ctrl=new AbortController(), tid=setTimeout(function(){ctrl.abort();},10000);
+    return fetch(t,{signal:ctrl.signal}).then(function(r){ clearTimeout(tid); if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).catch(function(){ clearTimeout(tid); return next(); });
+  }
+  return next();
+}
+
+/* ── HERO ── */
+function renderHero(idx) {
+  if(!heroPool.length) return;
+  heroIdx = ((idx%heroPool.length)+heroPool.length)%heroPool.length;
+  var ch = heroPool[heroIdx];
+  var cats = ch.cats||[];
+  var cat = cats.filter(function(c){ return c!=='youtube'&&c!=='bd-news'; })[0]||cats[0]||'def';
+  var bgEl = document.getElementById('h-bg');
+  bgEl.style.opacity='0';
+  setTimeout(function(){
+    bgEl.style.backgroundImage="url('"+(HERO_BG[cat]||HERO_BG.def)+"')";
+    bgEl.style.opacity='1';
+  },110);
+  document.getElementById('httl').textContent = ch.name;
+  document.getElementById('hsub').textContent = [flag(ch.country),ch.network].filter(Boolean).join(' · ');
+  document.getElementById('hcat').textContent = (cats[0]||'TV').toUpperCase();
+  document.getElementById('hyt').style.display  = ch.isYT  ? '' : 'none';
+  document.getElementById('hsc').style.display  = ch.isSC  ? '' : 'none';
+  document.getElementById('hbdix').style.display= ch.isSRV ? '' : 'none';
+  var logoEl=document.getElementById('hlogo');
+  if(ch.logo && ch.logo.length>2) logoEl.src=ch.logo;
+}
+function advanceHero(){ renderHero(heroIdx+1); }
+function playHero(){ if(heroPool[heroIdx]) openChannel(heroPool[heroIdx]); }
+
+/* ── RENDER CATS ── */
+function renderCats() {
+  var cc=document.getElementById('cc'), frag=document.createDocumentFragment();
+  CATS.forEach(function(cfg,i){
+    var chs=byCat(cfg.id,60);
+    if(!chs.length) return;
+    var sec=document.createElement('section');
+    sec.className='csec'; sec.id='sec-'+cfg.id;
+    sec.style.animationDelay=(i*30)+'ms';
+    var isSrvCat = (cfg.id==='bd-movie'||cfg.id==='bdix');
+    var inner = '<div class="ch-hd"><span>'+cfg.e+'</span>'+escHtml(cfg.label)+'<span class="cpill">'+chs.length+'</span></div>';
+    if(isSrvCat){
+      inner += '<div class="srv-grid">'+chs.map(renderServerCard).join('')+'</div>';
+    } else {
+      inner += '<div class="rwrap"><button class="arr l" data-row="row-'+cfg.id+'" data-dir="-1"><svg width="12" height="12" data-lucide="chevron-left" stroke="white" fill="none"></svg></button><div class="crow" id="row-'+cfg.id+'">'+chs.map(renderCard).join('')+'</div><button class="arr r" data-row="row-'+cfg.id+'" data-dir="1"><svg width="12" height="12" data-lucide="chevron-right" stroke="white" fill="none"></svg></button></div>';
+    }
+    sec.innerHTML=inner;
+    frag.appendChild(sec);
+  });
+  cc.innerHTML='';
+  cc.appendChild(frag);
+  try{ lucide.createIcons(); }catch(e){}
+}
+
+function renderCatById(catId) {
+  var cc=document.getElementById('cc');
+  var chs=byCat(catId,200);
+  var cfg=CATS.filter(function(c){ return c.id===catId; })[0]||{e:'📺',label:catId};
+  cc.innerHTML='';
+  if(!chs.length){ cc.innerHTML='<div class="empty"><div class="ei">'+cfg.e+'</div><div class="et">No channels yet</div><div class="es">Loading…</div></div>'; return; }
+  var isSrvCat=(catId==='bd-movie'||catId==='bdix');
+  var sec=document.createElement('section');
+  sec.className='csec';
+  var inner='<div class="ch-hd"><span>'+cfg.e+'</span>'+escHtml(cfg.label)+'<span class="cpill">'+chs.length+'</span></div>';
+  if(isSrvCat) inner+='<div class="srv-grid">'+chs.map(renderServerCard).join('')+'</div>';
+  else inner+='<div class="cgrid">'+chs.map(renderCard).join('')+'</div>';
+  sec.innerHTML=inner;
+  cc.appendChild(sec);
+  try{ lucide.createIcons(); }catch(e){}
+}
+
+/* ── CARD RENDERERS ── */
+function renderCard(ch) {
+  var logo=escHtml(ch.logo||''), name=escHtml(ch.name||''), id=escHtml(ch.id||'');
+  var badge = ch.isYT ? '<div class="cbadge cb-yt">YT</div>' : ch.isSC ? '<div class="cbadge cb-sc">SC</div>' : '';
+  return '<div class="card" data-id="'+id+'" tabindex="0" role="button">'+
+    '<div class="cthumb">'+
+    (logo&&logo.length>2 ? '<img class="cimg" src="'+logo+'" alt="'+name+'" loading="lazy" onerror="SV.imgErr(this)"/>' : '<span style="font-size:28px">'+escHtml(ch.logo||'📺')+'</span>')+
+    '<div class="cov"><div class="pbtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="#6366f1"><path d="M5 3l14 9-14 9V3z"/></svg></div></div>'+
+    badge+
+    '</div>'+
+    '<div class="cinfo"><div class="cname">'+name+'</div>'+
+    '<div class="cmeta"><div class="lv"></div>'+flag(ch.country||'')+' '+escHtml(ch.network||'')+' </div>'+
+    '</div></div>';
+}
+
+function renderServerCard(ch) {
+  var id=escHtml(ch.id||''), name=escHtml(ch.name||'');
+  var desc=escHtml(ch.desc||'Open server');
+  var badgeClr = ch.badge==='BDIX' ? '#22d3ee' : '#a855f7';
+  var badgeBg  = ch.badge==='BDIX' ? 'rgba(34,211,238,.15)' : 'rgba(168,85,247,.15)';
+  return '<div class="srv-card" data-id="'+id+'">' +
+    '<div class="srv-top">'+
+    '<div class="srv-ico">'+escHtml(ch.logo||'📦')+'</div>'+
+    '<div><div class="srv-name">'+name+'</div>'+
+    '<div class="srv-type">'+escHtml(ch.network||'FTP Server')+'</div></div>'+
+    '</div>'+
+    '<div class="s-checking srv-status"><div class="srv-dot"></div><span>Checking…</span></div>'+
+    '<div class="srv-url">'+escHtml((ch.url||'').replace(/^https?:\/\//,''))+'</div>'+
+    '<div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-top:2px">'+
+    '<span style="font-size:10px;color:var(--t3)">'+desc+'</span>'+
+    '<span style="font-size:9.5px;font-weight:700;padding:2px 6px;border-radius:4px;background:'+badgeBg+';color:'+badgeClr+'">'+escHtml(ch.badge||'FTP')+'</span>'+
+    '</div>'+
+    '<div class="srv-open" data-url="'+escHtml(ch.url||'#')+'">Open →</div>'+
+    '</div>';
+}
+
+/* ── SERVER OPEN & STATUS TEST ── */
+function openServer(ch) {
+  var url = ch.url || '#';
+  window.open(url, '_blank', 'noopener,noreferrer');
+  showToast('info', 'Opening '+ch.name+'…', 2500);
+}
+
+/* Test server status using image probe (CORS-free) */
+function testServerStatus(el, url) {
+  var sEl = el.querySelector('.srv-status');
+  if(!sEl) return;
+  var img = new Image();
+  var done = false;
+  var tid = setTimeout(function(){
+    if(!done){ done=true; setSrvStatus(sEl,'offline'); }
+  }, 5000);
+  img.onload = img.onerror = function(e){
+    if(!done){
+      done=true;
+      clearTimeout(tid);
+      /* image error but server responded = online; total silence = offline */
+      setSrvStatus(sEl, e.type==='error' ? 'online' : 'online');
+    }
+  };
+  img.src = url.replace(/\/$/,'') + '/favicon.ico?_=' + Date.now();
+}
+
+function setSrvStatus(el, state) {
+  el.className = 's-'+state+' srv-status';
+  el.querySelector('.srv-dot').className = 'srv-dot';
+  el.querySelector('span').textContent = state==='online' ? 'Online' : state==='offline' ? 'Offline' : 'Checking…';
+}
+
+/* ── SEARCH ── */
+function doSearch(q) {
+  var sp=document.getElementById('sp'), cc=document.getElementById('cc');
+  var val=q.trim().toLowerCase();
+  if(!val){ sp.style.display='none'; cc.style.display=''; return; }
+  cc.style.display='none'; sp.style.display='';
+  var hits=[];
+  for(var i=0;i<allCh.length&&hits.length<120;i++){
+    var c=allCh[i], cats=c.cats||[];
+    if((c.name||'').toLowerCase().indexOf(val)>=0||
+       (c.country||'').toLowerCase().indexOf(val)>=0||
+       (c.network||'').toLowerCase().indexOf(val)>=0||
+       cats.some(function(x){ return x.toLowerCase().indexOf(val)>=0; }))
+      hits.push(c);
+  }
+  if(!hits.length){ sp.innerHTML='<div class="empty"><div class="ei">🔍</div><div class="et">Nothing found for "'+escHtml(q)+'"</div></div>'; return; }
+  var srvHits=hits.filter(function(c){ return c.isSRV; });
+  var chHits=hits.filter(function(c){ return !c.isSRV; });
+  sp.innerHTML='<div class="ch-hd" style="padding:0 20px;margin-bottom:12px">🔍 Results for <em style="color:#818cf8">'+escHtml(q)+'</em><span class="cpill">'+hits.length+' found</span></div>'+
+    (chHits.length ? '<div class="cgrid">'+chHits.map(renderCard).join('')+'</div>' : '')+
+    (srvHits.length ? '<div class="ch-hd" style="padding:14px 20px 10px;font-size:15px">🖥️ Servers</div><div class="srv-grid">'+srvHits.map(renderServerCard).join('')+'</div>' : '');
+  try{ lucide.createIcons(); }catch(e){}
+  /* test status of server results */
+  sp.querySelectorAll('.srv-card[data-id]').forEach(function(el){
+    var ch=chMap[el.getAttribute('data-id')];
+    if(ch && ch.url) setTimeout(function(){ testServerStatus(el, ch.url); }, 200);
+  });
+}
+
+/* ── CATEGORY FILTER ── */
+function filterCat(catId, el) {
+  curCat=catId;
+  document.querySelectorAll('#sbnav .nv').forEach(function(n){ n.classList.remove('on'); });
+  if(el) el.classList.add('on');
+  document.getElementById('sq').value='';
+  document.getElementById('sp').style.display='none';
+  document.getElementById('cc').style.display='';
+  if(catId==='all') renderCats(); else renderCatById(catId);
+  /* Test server status when on BDIX / movie page */
+  if(catId==='bd-movie'||catId==='bdix'||catId==='all'){
+    setTimeout(function(){
+      document.querySelectorAll('.srv-card[data-id]').forEach(function(el){
+        var ch=chMap[el.getAttribute('data-id')];
+        if(ch && ch.url) testServerStatus(el, ch.url);
+      });
+    }, 500);
+  }
+  if(window.innerWidth<=768) closeMob();
+}
+
+/* ── OPEN CHANNEL ── */
+function openChannel(ch) {
+  if(!ch) return;
+  if(ch.isSRV){ openServer(ch); return; }
+  curCh=ch;
+  document.getElementById('pnm').textContent = ch.name;
+  document.getElementById('pcnt').textContent= [flag(ch.country||''), ch.network||''].filter(Boolean).join(' ');
+  var plg=document.getElementById('plg');
+  plg.src = (ch.logo && ch.logo.length>2) ? ch.logo : '';
+  plg.style.visibility='visible';
+  document.getElementById('ptag').innerHTML = ch.isYT ? '<span class="ptag-yt">YouTube</span>' : ch.isSC ? '<span class="ptag-sc">SoundCloud</span>' : '<span class="ptag-hls">HLS · Live</span>';
+  clearErr(); showSpin(true);
+  document.getElementById('pm').classList.add('open');
+  document.body.style.overflow='hidden';
+  if(ch.isYT) startYT(ch);
+  else if(ch.isSC) startSC(ch);
+  else {
+    var urls=(ch.streams&&ch.streams.length) ? ch.streams.slice() : (stMap[ch.id]||[]);
+    if(!urls.length){ showSpin(false); showErr(ch); return; }
+    curUrls=urls;
+    curAttempts=buildAttempts(curUrls);
+    curAttemptI=0;
+    tryAttempt();
+  }
+}
+
+/* ── YOUTUBE PLAYER ── */
+var ytVidCache = {};
+function resolveYTLiveId(ch, cb) {
+  if(!ch.ytCh){ cb(ch.ytVid||null); return; }
+  if(ytVidCache[ch.ytCh]){ cb(ytVidCache[ch.ytCh]); return; }
+  var rssUrl='https://www.youtube.com/feeds/videos.xml?channel_id='+ch.ytCh;
+  var proxies=['https://api.allorigins.win/raw?url=','https://corsproxy.io/?url=','https://api.codetabs.com/v1/proxy?quest='];
+  var pi=0;
+  function tryProxy(){
+    if(pi>=proxies.length){ cb(ch.ytVid||null); return; }
+    var u=proxies[pi++]+encodeURIComponent(rssUrl);
+    var ctrl=new AbortController(), tid=setTimeout(function(){ctrl.abort();},7000);
+    fetch(u,{signal:ctrl.signal}).then(function(r){ clearTimeout(tid); if(!r.ok) throw 0; return r.text(); })
+    .then(function(xml){
+      var m=xml.match(/<yt:videoId>([^<]+)<\/yt:videoId>/g)||[];
+      if(!m.length){ tryProxy(); return; }
+      var id=m[0].replace(/<\/?yt:videoId>/g,'').trim();
+      ytVidCache[ch.ytCh]=id; cb(id);
+    }).catch(function(){ clearTimeout(tid); tryProxy(); });
+  }
+  tryProxy();
+}
+
+function embedYT(ch, vidId) {
+  var yf=document.getElementById('yf');
+  var src = vidId
+    ? 'https://www.youtube.com/embed/'+vidId+'?autoplay=1&mute=0&rel=0&modestbranding=1&playsinline=1'
+    : 'https://www.youtube.com/embed/live_stream?channel='+(ch.ytCh||'')+'&autoplay=1&mute=0&rel=0';
+  var done=false;
+  function hide(){ if(!done){done=true;showSpin(false);} }
+  yf.onload=hide; setTimeout(hide,7000);
+  yf.src=src; yf.classList.add('vis');
+  document.getElementById('qlbl').textContent='YouTube Live';
+  document.getElementById('rtb').textContent='↺ Reload';
+  var href=vidId?'https://www.youtube.com/watch?v='+vidId:'https://www.youtube.com/channel/'+(ch.ytCh||'')+'/live';
+  var pyl=document.getElementById('pyl');
+  pyl.href=href; pyl.style.display='inline-flex';
+  pyl.innerHTML='<svg data-lucide="external-link" width="12" height="12" stroke="currentColor" fill="none"></svg> Open on YouTube';
+  try{lucide.createIcons();}catch(e){}
+}
+
+function startYT(ch) {
+  var hv=document.getElementById('hv'), yf=document.getElementById('yf'), scf=document.getElementById('scf');
+  destroyHLS(); hv.pause();
+  try{hv.removeAttribute('src');hv.load();}catch(ex){}
+  hv.style.display='none'; scf.src=''; scf.classList.remove('vis');
+  document.getElementById('qlbl').textContent='Resolving…';
+  if(ch.ytVidPerm){ embedYT(ch, ch.ytVid); return; }
+  resolveYTLiveId(ch, function(vidId){
+    if(!document.getElementById('pm').classList.contains('open')) return;
+    embedYT(ch, vidId);
+  });
+}
+
+/* ── SOUNDCLOUD PLAYER ── */
+function startSC(ch) {
+  var hv=document.getElementById('hv'), yf=document.getElementById('yf'), scf=document.getElementById('scf');
+  destroyHLS(); hv.pause();
+  try{hv.removeAttribute('src');hv.load();}catch(ex){}
+  hv.style.display='none'; yf.src=''; yf.classList.remove('vis');
+  document.getElementById('qlbl').textContent='SoundCloud';
+  document.getElementById('rtb').textContent='↺ Reload';
+  var pyl=document.getElementById('pyl');
+  pyl.href=ch.extUrl||'https://soundcloud.com';
+  pyl.style.display='inline-flex';
+  pyl.innerHTML='<svg data-lucide="external-link" width="12" height="12" stroke="currentColor" fill="none"></svg> Open SoundCloud';
+  try{lucide.createIcons();}catch(e){}
+  var done=false;
+  function hide(){ if(!done){done=true;showSpin(false);} }
+  scf.onload=hide; setTimeout(hide,6000);
+  scf.src=ch.scWidget||'https://w.soundcloud.com/player/?url=https%3A//soundcloud.com/discover&auto_play=true&visual=true';
+  scf.classList.add('vis');
+}
+
+/* ── HLS PLAYER with proxy fallback ── */
+function buildAttempts(urls) {
+  var list=[];
+  urls.forEach(function(u){ HLS_PROXIES.forEach(function(_,pi){ list.push({url:u,pi:pi}); }); });
+  return list;
+}
+function proxyUrl(url, pi) {
+  var p=HLS_PROXIES[pi]||'';
+  return p ? p+encodeURIComponent(url) : url;
+}
+
+function tryAttempt() {
+  if(curAttemptI>=curAttempts.length){ showSpin(false); showErr(curCh); document.getElementById('qlbl').textContent='Unavailable'; return; }
+  var att=curAttempts[curAttemptI], url=proxyUrl(att.url,att.pi), hv=document.getElementById('hv');
+  destroyHLS();
+  function nextAtt(){ curAttemptI++; tryAttempt(); }
+
+  if(typeof Hls!=='undefined'&&Hls.isSupported()){
+    var hls=new Hls({enableWorker:true,lowLatencyMode:true,backBufferLength:60,maxBufferLength:30,maxLoadingDelay:8,fragLoadingTimeOut:16000,manifestLoadingTimeOut:12000,liveSyncDurationCount:3,maxBufferHole:0.5,nudgeMaxRetry:5});
+    hlsInst=hls; hls.loadSource(url); hls.attachMedia(hv);
+    hls.on(Hls.Events.MANIFEST_PARSED,function(){ showSpin(false); document.getElementById('qlbl').textContent=att.pi===0?'HLS · Live':'HLS via proxy'; hv.play().catch(function(){}); });
+    hls.on(Hls.Events.ERROR,function(_,d){ if(d.fatal){ destroyHLS(); nextAtt(); } });
+  } else if(hv.canPlayType('application/vnd.apple.mpegurl')){
+    hv.src=url;
+    hv.addEventListener('loadedmetadata',function onM(){ hv.removeEventListener('loadedmetadata',onM); showSpin(false); document.getElementById('qlbl').textContent='Native HLS'; hv.play().catch(function(){}); });
+    hv.addEventListener('error',function onE(){ hv.removeEventListener('error',onE); nextAtt(); });
+  } else {
+    hv.src=url;
+    hv.oncanplay=function(){ hv.oncanplay=null; showSpin(false); document.getElementById('qlbl').textContent='Direct'; hv.play().catch(function(){}); };
+    hv.onerror=function(){ hv.onerror=null; nextAtt(); };
+  }
+}
+
+function retryStream() {
+  if(!curCh) return;
+  clearErr(); showSpin(true);
+  if(curCh.isYT){
+    if(curCh.ytCh) delete ytVidCache[curCh.ytCh];
+    var yf=document.getElementById('yf'); yf.onload=null; yf.src=''; yf.classList.remove('vis');
+    setTimeout(function(){ startYT(curCh); },400);
+  } else if(curCh.isSC){
+    var scf=document.getElementById('scf'), src=scf.src; scf.src='';
+    setTimeout(function(){ scf.src=src; showSpin(false); },400);
+  } else {
+    curAttempts=buildAttempts(curUrls); curAttemptI=0; destroyHLS(); tryAttempt();
+  }
+}
+
+function closePlayer() {
+  document.getElementById('pm').classList.remove('open');
+  document.body.style.overflow='';
+  destroyHLS();
+  var hv=document.getElementById('hv');
+  hv.pause(); try{hv.removeAttribute('src');hv.load();}catch(ex){} hv.style.display='';
+  var yf=document.getElementById('yf'); yf.onload=null; yf.src=''; yf.classList.remove('vis');
+  var scf=document.getElementById('scf'); scf.onload=null; scf.src=''; scf.classList.remove('vis');
+  document.getElementById('pyl').style.display='none';
+  showSpin(false); clearErr(); curCh=null;
+}
+
+/* ── CONTROLS ── */
+function toggleMute(){
+  var v=document.getElementById('hv'); v.muted=!v.muted;
+  var cb=document.getElementById('mute-cb');
+  cb.innerHTML='<svg data-lucide="'+(v.muted?'volume-x':'volume-2')+'" width="13" height="13" stroke="currentColor" fill="none"></svg>';
+  try{lucide.createIcons();}catch(e){}
+}
+function setVol(val){ var v=document.getElementById('hv'); v.volume=parseFloat(val); v.muted=(parseFloat(val)===0); }
+function toggleFS(){
+  var el=document.getElementById('pva');
+  if(document.fullscreenElement) document.exitFullscreen().catch(function(){});
+  else el.requestFullscreen().catch(function(){});
+}
+function toggleSB(){
+  if(window.innerWidth<=768){ var sb=document.getElementById('sb'), ov=document.getElementById('mob-ov'), open=sb.classList.toggle('mo'); ov.classList.toggle('vis',open); }
+  else { sbCol=!sbCol; document.getElementById('sb').classList.toggle('col',sbCol); document.body.classList.toggle('col',sbCol); }
+}
+function closeMob(){ document.getElementById('sb').classList.remove('mo'); document.getElementById('mob-ov').classList.remove('vis'); }
+function destroyHLS(){ if(hlsInst){ try{hlsInst.destroy();}catch(ex){} hlsInst=null; } }
+function showSpin(on){ document.getElementById('pspin').classList.toggle('h',!on); }
+function showErr(ch){
+  document.getElementById('perr').classList.add('vis');
+  var pyl=document.getElementById('pyl');
+  pyl.style.display = (ch&&(ch.isYT||ch.extUrl)) ? 'inline-flex' : 'none';
+}
+function clearErr(){ document.getElementById('perr').classList.remove('vis'); }
+
+/* ── UTILITIES ── */
+function byCat(catId,limit){
+  var out=[],lo=catId.toLowerCase(),lim=limit||9999;
+  for(var i=0;i<allCh.length&&out.length<lim;i++){
+    var c=allCh[i],cats=c.cats||[];
+    for(var j=0;j<cats.length;j++){ if(cats[j].toLowerCase()===lo){ out.push(c); break; } }
+  }
+  return out;
+}
+function flag(code){ if(!code||code.length!==2) return ''; var OFF=127397; return Array.from(code.toUpperCase()).map(function(c){ return String.fromCodePoint(c.charCodeAt(0)+OFF); }).join(''); }
+function shuffle(arr){ var a=arr.slice(),i=a.length,j,t; while(i--){ j=Math.floor(Math.random()*(i+1)); t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function escHtml(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+function setMsg(t){ var el=document.getElementById('smsg'); if(el) el.textContent=t; }
+function updateCount(){ document.getElementById('ch-cnt').textContent=allCh.length.toLocaleString(); }
+function on(id,evt,fn){ var el=document.getElementById(id); if(el) el.addEventListener(evt,fn); }
+function showToast(type,msg,ms){
+  var t=document.getElementById('toast'),ti=document.getElementById('toast-icon'),tm=document.getElementById('toast-msg');
+  if(!t) return; t.className=''; ti.textContent=type==='ok'?'✅':type==='warn'?'⚠️':'ℹ️'; tm.textContent=msg;
+  void t.offsetWidth; t.classList.add('show'); if(type) t.classList.add(type);
+  if(ms){ clearTimeout(t._tid); t._tid=setTimeout(function(){ t.classList.remove('show'); },ms); }
+}
+function setBar(pct,show){
+  var b=document.getElementById('pbar');
+  if(show!==undefined) b.classList.toggle('on',!!show);
+  if(!pct){ b.style.opacity='0'; b.style.width='0'; return; }
+  b.style.width=pct+'%';
+}
+
+/* ── ENTRY ── */
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else boot();
+</script>
+</body>
+</html>
